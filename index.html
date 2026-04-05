@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Alex PDF</title>
+
+<style>
+body {
+  margin:0;
+  font-family:Arial;
+  background:#0f172a;
+  color:white;
+  text-align:center;
+}
+
+header {
+  background:#020617;
+  padding:20px;
+  font-size:24px;
+  font-weight:bold;
+}
+
+.container {
+  padding:40px;
+}
+
+.box {
+  background:#1e293b;
+  padding:30px;
+  border-radius:15px;
+  max-width:400px;
+  margin:auto;
+}
+
+button {
+  padding:10px 20px;
+  background:#22c55e;
+  border:none;
+  border-radius:10px;
+  color:white;
+  cursor:pointer;
+}
+
+.pix {
+  margin-top:40px;
+  background:#020617;
+  padding:20px;
+  border-radius:15px;
+}
+
+img {
+  width:200px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  Alex PDF 🚀
+</header>
+
+<div class="container">
+
+<div class="box">
+  <h2>Converter PDF para Word</h2>
+  <input type="file" id="file"><br><br>
+  <button onclick="converter()">Converter</button>
+  <p id="status"></p>
+</div>
+
+<div class="pix">
+  <h3>💰 Apoie o projeto</h3>
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=SEU_PIX_AQUI">
+  <p>Chave Pix: alexpinposo@gmail.com</p>
+</div>
+
+</div>
+
+<script>
+async function converter() {
+  const file = document.getElementById("file").files[0];
+
+  if (!file) {
+    alert("Escolha um PDF!");
+    return;
+  }
+
+  document.getElementById("status").innerText = "Enviando...";
+
+  // 1. Criar job
+  const job = await fetch("https://api.cloudconvert.com/v2/jobs", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiY2JlNDI2YmJiNWNkNTVhMWU3ZmQ4N2U0YTkxODMzYzZhN2U5NTI2ZGQyYzczOGEyNWRiZDkxYjBmZmY2MWQzYzdhMDM4Zjg1MWVhMTQ0NzYiLCJpYXQiOjE3NzU0MjY3NzkuMTY5NjIxLCJuYmYiOjE3NzU0MjY3NzkuMTY5NjIyLCJleHAiOjQ5MzExMDAzNzkuMTY1MDAzLCJzdWIiOiI3NDk5NjQyOSIsInNjb3BlcyI6WyJ1c2VyLnJlYWQiLCJ0YXNrLnJlYWQiLCJ1c2VyLndyaXRlIiwidGFzay53cml0ZSIsIndlYmhvb2sucmVhZCIsIndlYmhvb2sud3JpdGUiLCJwcmVzZXQucmVhZCIsInByZXNldC53cml0ZSJdfQ.eg0ujOmUfgFES5omUbFVlKbci6wLQQc8nRAW5DuUdMsR5bmxitSd7-BPh939exVf6ULBxgrMO2TALBRd568ZPDUXVMpwHh6Ygs8-aTJmjZijljUgyvrmmaPqsE5dzG2BLf0n2tur_kbgmhobiRcVHD1_69VoICqf9Sh_8M9YoqwZsGJU_n_6p6VIMhwUC4uc9LqPyGwH2kzV7qx92bSO2GFfp0FMnO6RhZcK-74DA3IqUI8LbnIXKo87W1mdt5Lzf6ZD9VA4CnA7b4G-M-BL_H69JJpwtuPPR5ys6cB_Z8cRdeAljDfs_jRiceOhnB9lh_WKRFMQzhO62djDvvrA4YBm1TLsFCuYPAvm03JoU505AuMeWUP00mLd4dCm6-fBCLgXVbAQJjvwcN_VEQfxnLxLBC1UENO8aLOmXJXlBP74zaph2iLCyg5fVbTv15HnXeQTwJhS6eTRuXtFjoyyUntEG9PE3lKqKa_xAZuYBy0KeTEpOLbHZqXzhuLD-7r6uMNG1CY8jAHzcyQMnRZAD-bYAENr9mZEkCAlpUKlbJJy_Pan3NXhTGwhQfW5hhYHPm_-jXJ3_qmKWXSaTmGcTWvYIeY2DF9rA6UUSvbwoNm-CwgUYgyuTv0mXLiSzgBvLrvdiRRVn_7AKqvsowZ3S7h4CtkiLkGLtLogFQ6caLc",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      tasks: {
+        upload: { operation: "import/upload" },
+        convert: {
+          operation: "convert",
+          input: "upload",
+          output_format: "docx"
+        },
+        export: {
+          operation: "export/url",
+          input: "convert"
+        }
+      }
+    })
+  });
+
+  const jobData = await job.json();
+
+  const uploadTask = jobData.data.tasks.find(t => t.name === "upload");
+
+  // 2. Upload arquivo
+  const formData = new FormData();
+  Object.entries(uploadTask.result.form.parameters).forEach(([k, v]) => {
+    formData.append(k, v);
+  });
+  formData.append("file", file);
+
+  await fetch(uploadTask.result.form.url, {
+    method: "POST",
+    body: formData
+  });
+
+  document.getElementById("status").innerText = "Convertendo... aguarde";
+
+  // 3. Esperar processamento
+  let finished = false;
+  let fileUrl = "";
+
+  while (!finished) {
+    const res = await fetch("https://api.cloudconvert.com/v2/jobs/" + jobData.data.id, {
+      headers: {
+        "Authorization": "Bearer SUA_API_KEY"
+      }
+    });
+
+    const data = await res.json();
+    const exportTask = data.data.tasks.find(t => t.name === "export");
+
+    if (exportTask && exportTask.status === "finished") {
+      fileUrl = exportTask.result.files[0].url;
+      finished = true;
+    }
+
+    await new Promise(r => setTimeout(r, 2000));
+  }
+
+  document.getElementById("status").innerHTML =
+    `<a href="${fileUrl}" target="_blank">📥 Baixar arquivo</a>`;
+}
+</script>
+
+</body>
+</html>
